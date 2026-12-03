@@ -80,7 +80,7 @@ Runs are resumable and tied to each image's hash, so a rerun only asks what is m
   rejected by the verifier.
 - **Grader fuzzing**: currency symbols, thousands separators, code fences, unquoted JSON, and hedged answers ("A or B" is wrong).
 - **Image-free control**: the same questions with no image must score at chance, or the questions leak the answer.
-- **Determinism**: same seed, byte-identical images; analysis re-grades from the raw replies, so grader fixes never need new API calls.
+- **Determinism**: same seed, byte-identical images (checked: a from-scratch rebuild reproduced 671/671 image hashes and answers); analysis re-grades from the raw replies, so grader fixes never need new API calls.
 
 ## Results
 

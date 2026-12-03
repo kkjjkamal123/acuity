@@ -45,7 +45,7 @@ The families are chosen for Innodata's core domain, document intelligence:
    - **The 95% CI** comes from a 200-sample bootstrap. It is never narrower than the tested levels that bracket the breaking
      point, because a step between two levels cannot be located more precisely than that.
 
-## 3. Results (seed 2026; 671 verified tasks; 1 render rejected)
+## 3. Results (seed 2026; 671 verified tasks; 1 render rejected; a from-scratch rebuild reproduces 671/671 image hashes)
 
 **Breaking points** (beyond the stated level means the reader never broke within the tested range):
 
