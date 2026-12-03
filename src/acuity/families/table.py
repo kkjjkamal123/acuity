@@ -3,12 +3,13 @@ from __future__ import annotations
 
 from PIL import Image, ImageDraw
 
-from ..common import SS, STYLES, Task, font, rng_for
+from ..common import STYLES, Task, font, rng_for
 
 NAME, KNOB = "table", "rows"
-LEVELS = [4, 8, 12, 16, 24, 32, 48]
+LEVELS = [8, 16, 32, 48, 64, 96, 128]
 EASY_HIGH = False
 FONT_PX = 12
+TS = 2  # master scale: 24px glyphs are enough for OCR and keep 128-row masters small
 A = ["Apex", "Birch", "Cedar", "Delta", "Ember", "Falcon", "Granite", "Harbor", "Indigo", "Juniper", "Krypton",
      "Lotus", "Monarch", "Nimbus", "Orion", "Pioneer"]
 B = ["Ltd", "Corp", "Infra", "Labs", "Foods", "Steel", "Power", "Pharma"]
@@ -29,11 +30,11 @@ def make(seed: int, knob: float, style: int = 0, counterfactual: bool = False) -
     master = render(spec, STYLES[style])
     return Task(NAME, seed, knob, KNOB, f"In this table, what is the {cols[tj]} of {names[ti]} (in INR crore)?", ans,
                 "number", spec, tol=0.05, ocr_tokens=[f"{ans:,.1f}", names[ti].split()[0]], style=style,
-                master=master, image=master.resize((master.width // SS, master.height // SS), Image.LANCZOS))
+                master=master, image=master.resize((master.width // TS, master.height // TS), Image.LANCZOS))
 
 
 def render(spec: dict, st: dict) -> Image.Image:
-    f = FONT_PX * SS
+    f = FONT_PX * TS
     reg = font(st["font"], f)
     lh, cw = round(f * 1.7), round(f * 0.62)
     xs = [0, 16] + [16 + 11 * k for k in range(1, len(spec["cols"]))]
@@ -52,7 +53,7 @@ def render(spec: dict, st: dict) -> Image.Image:
         for k, v in enumerate(row):
             d.text((x0 + cw * xs[k], y + f * 0.3), v, font=reg, fill=st["ink"])
         if st["grid"] == "both" or i == 0:
-            d.line((x0 - f // 2, y + lh, W - x0 + f // 2, y + lh), fill=st["ink"], width=SS)
+            d.line((x0 - f // 2, y + lh, W - x0 + f // 2, y + lh), fill=st["ink"], width=TS)
         y += lh
     return img
 

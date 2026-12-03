@@ -44,14 +44,14 @@ def run(tasks_dir: str, model: str, results_dir: str, workers: int = 4, blind: b
     tag = "blind" if blind else f"rep{repeat}" if repeat else "main"
     out = Path(results_dir) / f"{slug(model)}__{tag}.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
-    done = {r["id"] for r in load(out) if "error" not in r}
-    todo = [t for t in tasks if t["id"] not in done]
+    done = {(r["id"], r.get("sha256")) for r in load(out) if "error" not in r}
+    todo = [t for t in tasks if (t["id"], t["sha256"]) not in done]
 
     def one(t):
         png = None if blind else (Path(tasks_dir) / "img" / f"{t['id']}.png").read_bytes()
         r = ask(model, prompt(t, blind), png)
         parsed, ok = grade(t, r["raw"]) if "error" not in r else (None, False)
-        return {"id": t["id"], "model": model, "tag": tag, **r, "parsed": parsed, "correct": ok}
+        return {"id": t["id"], "sha256": t["sha256"], "model": model, "tag": tag, **r, "parsed": parsed, "correct": ok}
 
     with ThreadPoolExecutor(workers) as ex, out.open("a") as f:
         for i, rec in enumerate(ex.map(one, todo), 1):

@@ -10,7 +10,7 @@ from PIL import Image
 from ..common import MPL_FONTS, STYLES, Task, rng_for
 
 NAME, KNOB = "bar", "gap_pct"
-LEVELS = [1, 2, 3, 5, 8, 13, 21]
+LEVELS = [0.5, 0.75, 1, 1.5, 2, 3, 5]
 EASY_HIGH = True  # larger knob = easier
 LABELS = ["Apex", "Birch", "Cedar", "Dune", "Ember", "Flint", "Grove", "Haven", "Iris", "Jade", "Kite", "Lumen",
           "Maple", "Nova", "Onyx", "Pine"]
@@ -40,7 +40,7 @@ def make(seed: int, knob: float, style: int = 0, counterfactual: bool = False) -
 
 
 def render(spec: dict, st: dict) -> Image.Image:
-    fig = Figure(figsize=(6.4, 4.0), dpi=100)
+    fig = Figure(figsize=(6.4, 6.4), dpi=100)
     FigureCanvasAgg(fig)
     fig.patch.set_facecolor(np_rgb(st["paper"]))
     ax = fig.add_subplot()

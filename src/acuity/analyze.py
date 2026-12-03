@@ -26,16 +26,16 @@ def chance(t: dict) -> float:
     return 1 / len(t["choices"]) if t["kind"] == "choice" else 0.0
 
 
-def latest(path) -> dict:
-    """Last record per task id (a resumed run may retry errored ids)."""
-    return {r["id"]: r for r in load(path)}
+def latest(path, tasks: dict) -> dict:
+    """Last record per task id, only if it was answered on the current image (sha256 match)."""
+    return {r["id"]: r for r in load(path) if r["id"] in tasks and r.get("sha256") == tasks[r["id"]]["sha256"]}
 
 
 def analyze(tasks_dir: str = "out", results_dir: str = "results") -> dict:
     tasks = {t["id"]: t for t in load(Path(tasks_dir) / "tasks.jsonl")}
     runs = defaultdict(dict)  # model -> tag -> {id: rec}
     for p in sorted(Path(results_dir).glob("*.jsonl")):
-        recs = latest(p)
+        recs = latest(p, tasks)
         for r in recs.values():  # re-grade from raw replies so grader fixes apply retroactively, at no API cost
             if r["id"] in tasks and "error" not in r:
                 r["parsed"], r["correct"] = grade(tasks[r["id"]], r["raw"])

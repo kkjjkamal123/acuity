@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw
 from ..common import SS, STYLES, Task, font, rng_for
 
 NAME, KNOB = "invoice", "font_px"
-LEVELS = [5, 6, 7, 8, 10, 12, 16]
+LEVELS = [3, 4, 5, 6, 7, 8, 10]
 EASY_HIGH = True
 VENDORS = ["Sharma Traders", "Northwind Supplies", "Kaveri Electricals", "Bluegate Logistics", "Lotus Office Mart",
            "Indus Hardware Co.", "Meridian Foods", "Orbit Packaging"]
