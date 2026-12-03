@@ -1,0 +1,12 @@
+{
+  "seed": 2026,
+  "groups": 168,
+  "tasks": 671,
+  "rejected_renders": 1,
+  "by_family": {
+    "bar": 168,
+    "invoice": 168,
+    "table": 167,
+    "checkbox": 168
+  }
+}
