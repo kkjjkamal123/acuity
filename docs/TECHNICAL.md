@@ -56,19 +56,25 @@ The families are chosen for Innodata's core domain, document intelligence:
 | Claude Haiku 5.5 | beyond 0.5% | 4.2 px [3.9–5] | beyond 128 | 0.083 [0.078–0.13] |
 | Nemotron 3.5 VL 120B | 0.77% [0.54–1] | 3.9 px [3–4.05] | beyond 128 | 0.048 [0.03–0.051] |
 | Gemma 3 4B (local) | flat ≈ 74% | 4.9 px [4–5.1] | **31 rows** [16–43] | 0.094 [0.068–0.13] |
-| Qwen3-VL 8B (local) | _pending_ | | | |
+| Qwen3-VL 8B instruct (local) | beyond 0.5% (98% overall) | **3.8 px** [3–4.3] | **81 rows** [61–133] | **0.028** [0.015–0.031] |
 | Human | _pending_ | | | |
 
 **Controls:**
-- **Answer leakage.** The image-free control scores at chance for every model tested: Nemotron 8.3%, GPT 9.5% and Gemma 9.5%,
-  against 8.9% chance. The questions cannot be answered without the image.
+- **Answer leakage.** The image-free control scores at chance for every model tested: Nemotron 8.3%, Qwen 8.3%, Claude Haiku
+  8.9%, GPT 9.5% and Gemma 9.5%, against 8.9% chance. The questions cannot be answered without the image.
+- **Raw perception isn't the same as model size.** The free 8B Qwen3-VL running on a laptop has the best perceptual
+  thresholds of all six readers: it sees faint ticks at 0.028 contrast (Sonnet 0.039, GPT 0.050, 5/6 correct at 0.03
+  where GPT got 1/6), and reads 3.8 px text. Frontier models are far ahead on dense tables (no break at 128 rows vs 81 for
+  Qwen and 31 for Gemma). Choosing a model for document work therefore depends on *which* dial your documents stress.
 - **Scan degradation, paired and limited to twins that plain OCR can still read.**
   - Nemotron: tables **95% → 69%** (84 pairs).
   - GPT-6: tables 100% → 93%.
   - Gemma: bars 74% → 67%.
+  - Qwen: bars 98% → 89%, checkboxes 85% → 72%.
 
   The information is provably still in the image; the models just stop reading it reliably.
-- **Counterfactual consistency** (correct on both the original and the changed version): Nemotron 78%, Gemma 42%.
+- **Counterfactual consistency** (correct on both the original and the changed version): GPT 80%, Claude Haiku 79%,
+  Qwen 79%, Nemotron 78%, Gemma 42%.
 - **Run-to-run stability.** Nemotron gives the identical answer on 90% of items across 3 runs at temperature 0, so any
   single-run benchmark score carries noise of about this size.
 
@@ -96,7 +102,8 @@ automation.
 - Subscription models ran the 168 base items (6 per level) rather than every twin, to stay within plan limits. The CIs
   reflect the small n.
 - Reasoning settings follow each product's default (GPT-6 via Codex at high reasoning effort; Claude with its default
-  thinking). For local Qwen3-VL, hidden thinking was turned off because it consumed the whole output budget.
+  thinking). For Qwen3-VL we used the *instruct* build: the default *thinking* build spent the entire output budget on hidden
+  reasoning and returned empty answers (those runs are archived in `results/archive/`).
 - The bar and table dials do not reach the frontier models' limits. Their breaking points lie beyond the tested range, which
   is itself a finding, and a future version should extend the dials (more bars, smaller charts).
 - The human baseline is a small sample (84 items per person).

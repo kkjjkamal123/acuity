@@ -21,7 +21,8 @@
 **1:50–2:40 · Findings** (on screen: the breaking-point table, then the degradation row)
 > "Six models from five vendors, at zero cost. Frontier models read invoices down to about 4 px; a small local model fails
 > at 5. On faint checkbox ticks, Claude Sonnet sees marks GPT misses, and GPT answers 'None': it decides the form is
-> blank. And the finding for anyone processing scans: NVIDIA's 120B model reads clean tables 95% correctly, but the *same*
+> blank. The surprise: a free 8B model on a laptop, Qwen3-VL, out-sees all of them on faint ticks and tiny text,
+> but loses dense tables past about 80 rows, where frontier models never fail. And the finding for anyone processing scans: NVIDIA's 120B model reads clean tables 95% correctly, but the *same*
 > tables with slight blur and JPEG drop to 69%, even though plain OCR still reads every one."
 
 **2:40–3:00 · Close**

@@ -84,8 +84,25 @@ Runs are resumable and tied to each image's hash, so a rerun only asks what is m
 
 ## Results
 
-See `report/index.html` for the breaking-point table, the curves, the controls and a gallery of mistakes.
-Key findings are summarised in [`docs/TECHNICAL.md`](docs/TECHNICAL.md).
+Six models from five vendors, ₹0 total cost. Open `report/index.html` for the full picture (breaking-point table,
+curves, controls and a gallery of mistakes); [`docs/TECHNICAL.md`](docs/TECHNICAL.md) has the method and every number.
+
+| Reader | Invoice font | Table rows | Faint tick | Bar gap |
+|---|---|---|---|---|
+| GPT-6 Luna | 4.1 px | beyond 128 | 0.050 | beyond 0.5% |
+| Claude Sonnet 5.5 | 4.1 px | beyond 128 | 0.039 | beyond 0.5% |
+| Claude Haiku 5.5 | 4.2 px | beyond 128 | 0.083 | beyond 0.5% |
+| Nemotron 3.5 VL 120B | 3.9 px | beyond 128 | 0.048 | 0.77% |
+| Qwen3-VL 8B (local) | **3.8 px** | 81 | **0.028** | beyond 0.5% |
+| Gemma 3 4B (local) | 4.9 px | 31 | 0.094 | flat ≈ 74% |
+
+- **Scans break table reading.** On the same 84 tables, Nemotron drops from 95% to 69% under mild blur, skew or JPEG,
+  although plain OCR still reads every answer.
+- **Small is not blind.** The free 8B Qwen3-VL has the sharpest perception of all six, but loses dense tables.
+- **The errors are dangerous ones.** They are confident, one-digit misreads (`INV-88889` read as `INV-88789`), and on faint
+  ticks GPT says "None".
+- **No leakage, measured noise.** With no image, every model scores at chance (about 9%). Even at temperature 0, Nemotron
+  repeats the same answer on only 90% of items.
 
 ## Repository map
 

@@ -68,6 +68,8 @@ function breaking(f, fam){
   const hardest = eh ? L[0] : L[L.length-1], easiest = eh ? L[L.length-1] : L[0];
   if(fit.status==="all_correct") return ["never failed", "even at " + fmtK(fam,hardest)];
   if(fit.status==="all_wrong") return ["always failed", "even at " + fmtK(fam,easiest)];
+  if(fit.status==="beyond_hardest" && f.accuracy<0.85)  // no clean break: errors spread across every level
+    return ["never reliable", "≈" + pct(f.accuracy) + " at every level"];
   const v = fmtK(fam, +fit.threshold.toPrecision(2));
   if(fit.status==="ok") return [v, "95% CI " + fmtK(fam,+fit.ci[0].toPrecision(2)) + "–" + fmtK(fam,+fit.ci[1].toPrecision(2))];
   // Threshold fitted outside the tested range: report a bound, not a number.

@@ -32,6 +32,8 @@ def gallery(tasks: dict, results_dir: str, per_family: int = 3) -> list[dict]:
             parsed, ok = grade(tasks[i], r["raw"])
             if not ok:
                 wrong[i].append({"model": r["model"], "said": "" if parsed is None else str(parsed)})
+    for ms in wrong.values():  # lead with the strongest (frontier) model that got it wrong
+        ms.sort(key=lambda w: w["model"].startswith("ollama"))
     by_fam = defaultdict(list)
     for i, ms in wrong.items():
         t = tasks[i]
@@ -40,7 +42,15 @@ def gallery(tasks: dict, results_dir: str, per_family: int = 3) -> list[dict]:
         by_fam[t["family"]].append((-ease, -len(ms), i, ms))
     out = []
     for fam, items in by_fam.items():
-        for _, _, i, ms in sorted(items)[:per_family]:
+        picked, seen = [], set()
+        for item in sorted(items):  # easiest first, but show a variety of models rather than one weak model's misses
+            lead = item[3][0]["model"]
+            if lead not in seen:
+                picked.append(item)
+                seen.add(lead)
+            if len(picked) == per_family:
+                break
+        for _, _, i, ms in picked:
             t = tasks[i]
             out.append({"id": i, "family": fam, "question": t["question"], "truth": str(t["answer"]),
                         "knob": t["knob"], "variant": t["variant"], "wrong": ms})
