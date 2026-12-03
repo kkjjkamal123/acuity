@@ -1,0 +1,115 @@
+"""Turn raw results into the numbers the report shows. Pure functions over tasks.jsonl + results/*.jsonl."""
+from __future__ import annotations
+
+import json
+from collections import defaultdict
+from pathlib import Path
+
+import numpy as np
+
+from .evaluate import load
+from .families import FAMILIES
+from .grade import grade
+from .psycho import fit_ci
+
+
+def wilson(k: int, n: int, z: float = 1.96) -> list[float]:
+    if n == 0:
+        return [0.0, 1.0]
+    p = k / n
+    c = (p + z * z / (2 * n)) / (1 + z * z / n)
+    h = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return [float(c - h), float(c + h)]
+
+
+def chance(t: dict) -> float:
+    return 1 / len(t["choices"]) if t["kind"] == "choice" else 0.0
+
+
+def latest(path) -> dict:
+    """Last record per task id (a resumed run may retry errored ids)."""
+    return {r["id"]: r for r in load(path)}
+
+
+def analyze(tasks_dir: str = "out", results_dir: str = "results") -> dict:
+    tasks = {t["id"]: t for t in load(Path(tasks_dir) / "tasks.jsonl")}
+    runs = defaultdict(dict)  # model -> tag -> {id: rec}
+    for p in sorted(Path(results_dir).glob("*.jsonl")):
+        recs = latest(p)
+        for r in recs.values():  # re-grade from raw replies so grader fixes apply retroactively, at no API cost
+            if r["id"] in tasks and "error" not in r:
+                r["parsed"], r["correct"] = grade(tasks[r["id"]], r["raw"])
+        if recs:
+            first = next(iter(recs.values()))
+            runs[first["model"]][first["tag"]] = recs
+    out = {}
+    for model, tags in runs.items():
+        main = {i: r for i, r in tags.get("main", {}).items() if i in tasks and "error" not in r}
+        m = {"n": len(main), "errors": sum("error" in r for r in tags.get("main", {}).values()), "families": {}}
+        for name, fam in FAMILIES.items():
+            clean = [(tasks[i], r) for i, r in main.items() if tasks[i]["family"] == name and tasks[i]["variant"] == "clean"]
+            if not clean:
+                continue
+            f = {"knob": fam.KNOB, "levels": []}
+            for lv in fam.LEVELS:
+                ys = [r["correct"] for t, r in clean if t["knob"] == lv]
+                f["levels"].append({"x": lv, "n": len(ys), "acc": float(np.mean(ys)) if ys else None,
+                                    "ci": wilson(sum(ys), len(ys))})
+            x = [t["knob"] for t, _ in clean]
+            y = [r["correct"] for _, r in clean]
+            g = float(np.mean([chance(t) for t, _ in clean]))
+            f["accuracy"] = float(np.mean(y))
+            f["accuracy_ci"] = wilson(sum(y), len(y))
+            f["chance"] = g
+            f["fit"] = fit_ci(x, y, g, fam.EASY_HIGH) if 0 < sum(y) < len(y) else \
+                {"status": "all_correct" if sum(y) else "all_wrong"}
+            f["invariance"] = invariance(tasks, main, name)
+            f["counterfactual"] = counterfactual(tasks, main, name)
+            m["families"][name] = f
+        if "blind" in tags:
+            b = [(tasks[i], r) for i, r in tags["blind"].items() if i in tasks and "error" not in r]
+            m["blind"] = {"n": len(b), "acc": float(np.mean([r["correct"] for _, r in b])) if b else None,
+                          "chance": float(np.mean([chance(t) for t, _ in b])) if b else None}
+        reps = [tags[k] for k in sorted(tags) if k.startswith("rep")]
+        if reps:
+            m["repeat_agreement"] = repeat_agreement([main, *reps])
+        out[model] = m
+    return out
+
+
+def invariance(tasks, main, fam) -> dict | None:
+    """Share of groups where the model gives the same answer on the clean item and every restyled/degraded twin."""
+    groups = defaultdict(list)
+    for i, r in main.items():
+        t = tasks[i]
+        if t["family"] == fam and t["variant"] != "counterfactual":
+            groups[t["group"]].append(str(r["parsed"]).strip().lower())
+    full = [len(set(v)) == 1 for v in groups.values() if len(v) >= 2]
+    return {"groups": len(full), "same_answer": float(np.mean(full))} if full else None
+
+
+def counterfactual(tasks, main, fam) -> dict | None:
+    """When the data changes, does the answer change? Correct on both clean and counterfactual = truly reading."""
+    pairs = []
+    for i, r in main.items():
+        t = tasks[i]
+        if t["family"] == fam and t["variant"] == "counterfactual":
+            c = main.get(f"{t['group']}_clean")
+            if c:
+                pairs.append((c["correct"], r["correct"]))
+    if not pairs:
+        return None
+    return {"pairs": len(pairs), "both_correct": float(np.mean([a and b for a, b in pairs])),
+            "clean_only": float(np.mean([a and not b for a, b in pairs]))}
+
+
+def repeat_agreement(runs: list[dict]) -> dict:
+    ids = set.intersection(*(set(r) for r in runs))
+    same = [len({str(r[i]["parsed"]) for r in runs}) == 1 for i in ids]
+    return {"items": len(ids), "runs": len(runs), "identical": float(np.mean(same)) if same else None}
+
+
+def save(tasks_dir="out", results_dir="results", path="results/summary.json") -> dict:
+    s = analyze(tasks_dir, results_dir)
+    Path(path).write_text(json.dumps(s, indent=1))
+    return s

@@ -1,0 +1,6 @@
+{"id": "bar_L0_r00_clean", "model": "codex:gpt-6-luna", "tag": "main", "raw": "{\"answer\":\"Apex\"}", "latency": 21.73, "parsed": "Apex", "correct": true}
+{"id": "bar_L0_r01_clean", "model": "codex:gpt-6-luna", "tag": "main", "raw": "{\"answer\":\"Jade\"}", "latency": 18.61, "parsed": "Jade", "correct": true}
+{"id": "bar_L0_r02_clean", "model": "codex:gpt-6-luna", "tag": "main", "raw": "{\"answer\":\"Pine\"}", "latency": 20.37, "parsed": "Pine", "correct": true}
+{"id": "bar_L0_r03_clean", "model": "codex:gpt-6-luna", "tag": "main", "raw": "{\"answer\":\"Haven\"}", "latency": 26.34, "parsed": "Haven", "correct": true}
+{"id": "bar_L0_r04_clean", "model": "codex:gpt-6-luna", "tag": "main", "raw": "{\"answer\":\"Haven\"}", "latency": 19.52, "parsed": "Haven", "correct": true}
+{"id": "bar_L0_r05_clean", "model": "codex:gpt-6-luna", "tag": "main", "raw": "{\"answer\":\"Nova\"}", "latency": 19.92, "parsed": "Nova", "correct": true}

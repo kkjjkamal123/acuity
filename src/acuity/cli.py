@@ -35,6 +35,9 @@ def main(argv=None):
     e.add_argument("--repeat", type=int, default=0, help="repeat-run index (variance study)")
     e.add_argument("--limit", type=int)
     e.add_argument("--variant", help="only this variant, e.g. clean (the 168-task core)")
+    an = sub.add_parser("analyze", help="summarise results into results/summary.json")
+    an.add_argument("--tasks", default="out")
+    an.add_argument("--results", default="results")
     m = sub.add_parser("models", help="list OpenRouter models that accept images")
     m.add_argument("--grep", default="")
     a = p.parse_args(argv)
@@ -45,6 +48,14 @@ def main(argv=None):
     elif a.cmd == "eval":
         from .evaluate import run
         print(run(a.tasks, a.model, a.results, a.workers, a.blind, a.repeat, limit=a.limit, variant=a.variant))
+    elif a.cmd == "analyze":
+        from .analyze import save
+        s = save(a.tasks, a.results, f"{a.results}/summary.json")
+        for model, m in s.items():
+            for fam, f in m["families"].items():
+                fit = f["fit"]
+                th = f"{fit['threshold']:.3g} [{fit['ci'][0]:.3g}, {fit['ci'][1]:.3g}] ({fit['status']})" if "threshold" in fit else fit["status"]
+                print(f"{model:28s} {fam:9s} acc {f['accuracy']:.2f}  breaking point {f['knob']}={th}")
     elif a.cmd == "models":
         data = json.load(urllib.request.urlopen("https://openrouter.ai/api/v1/models", timeout=30))["data"]
         for d in data:
