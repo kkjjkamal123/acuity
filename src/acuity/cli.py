@@ -16,6 +16,37 @@ def load_env(path: str = ".env"):
                 os.environ.setdefault(k.strip(), v.strip().strip("'\""))
 
 
+def demo(a):
+    import random
+    import subprocess
+    import tempfile
+
+    from .common import png_bytes
+    from .evaluate import prompt
+    from .families import FAMILIES
+    from .grade import grade
+    from .models import ask
+    from .verify import verify
+
+    fam = FAMILIES[a.family]
+    lv = fam.LEVELS if fam.EASY_HIGH else fam.LEVELS[::-1]  # index 0 = hardest
+    seed = a.seed if a.seed is not None else random.randrange(2**31)
+    t = fam.make(seed, lv[a.level], seed % 4)
+    print(f"1. Generated {a.family} task, seed {seed}, {fam.KNOB}={lv[a.level]}")
+    errs = verify(t, fam)
+    print("2. Verified: " + ("all independent checks pass" if not errs else f"REJECTED {errs}"))
+    if errs:
+        return
+    path = tempfile.NamedTemporaryFile(suffix=".png", delete=False).name
+    t.image.save(path)
+    subprocess.run(["open", path], check=False)  # show the audience the image
+    rec = {**t.record(), "id": "demo"}
+    print(f"3. Question: {t.question}\n   Asking {a.model} ...")
+    r = ask(a.model, prompt(rec), png_bytes(t.image))
+    parsed, ok = grade(rec, r.get("raw", "")) if "error" not in r else (None, False)
+    print(f"4. Model said: {parsed!r}   verified answer: {t.answer!r}   -> {'CORRECT' if ok else 'WRONG'}")
+
+
 def main(argv=None):
     load_env()
     p = argparse.ArgumentParser(prog="acuity", description=__doc__)
@@ -51,6 +82,11 @@ def main(argv=None):
     rp.add_argument("--tasks", default="out")
     rp.add_argument("--results", default="results")
     rp.add_argument("--out", default="report")
+    dm = sub.add_parser("demo", help="live: generate a fresh task, verify it, ask a model, grade it")
+    dm.add_argument("model", nargs="?", default="ollama:gemma3:4b")
+    dm.add_argument("--family", default="invoice")
+    dm.add_argument("--level", type=int, default=3, help="difficulty level index 0 (hardest) .. 6")
+    dm.add_argument("--seed", type=int)
     m = sub.add_parser("models", help="list OpenRouter models that accept images")
     m.add_argument("--grep", default="")
     a = p.parse_args(argv)
@@ -79,6 +115,8 @@ def main(argv=None):
     elif a.cmd == "report":
         from .report import build as build_report
         print(build_report(a.tasks, a.results, a.out))
+    elif a.cmd == "demo":
+        demo(a)
     elif a.cmd == "models":
         data = json.load(urllib.request.urlopen("https://openrouter.ai/api/v1/models", timeout=30))["data"]
         for d in data:
