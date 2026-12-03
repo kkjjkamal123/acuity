@@ -34,7 +34,8 @@ def main(argv=None):
     e.add_argument("--blind", action="store_true", help="image-free control")
     e.add_argument("--repeat", type=int, default=0, help="repeat-run index (variance study)")
     e.add_argument("--limit", type=int)
-    e.add_argument("--variant", help="only this variant, e.g. clean (the 168-task core)")
+    e.add_argument("--variant", help="only this variant (prefix), e.g. clean (the 168-task core) or twin")
+    e.add_argument("--family", help="only this task family")
     an = sub.add_parser("analyze", help="summarise results into results/summary.json")
     an.add_argument("--tasks", default="out")
     an.add_argument("--results", default="results")
@@ -59,7 +60,8 @@ def main(argv=None):
         print(json.dumps(generate(a.out, a.seed, a.reps, a.twins, a.families), indent=2))
     elif a.cmd == "eval":
         from .evaluate import run
-        print(run(a.tasks, a.model, a.results, a.workers, a.blind, a.repeat, limit=a.limit, variant=a.variant))
+        print(run(a.tasks, a.model, a.results, a.workers, a.blind, a.repeat, limit=a.limit, variant=a.variant,
+                  family=a.family))
     elif a.cmd == "analyze":
         from .analyze import save
         s = save(a.tasks, a.results, f"{a.results}/summary.json")

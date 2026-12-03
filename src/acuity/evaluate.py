@@ -32,12 +32,15 @@ def load(path) -> list[dict]:
 
 
 def run(tasks_dir: str, model: str, results_dir: str, workers: int = 4, blind: bool = False, repeat: int = 0,
-        only: set | None = None, limit: int | None = None, variant: str | None = None) -> Path:
+        only: set | None = None, limit: int | None = None, variant: str | None = None,
+        family: str | None = None) -> Path:
     tasks = load(Path(tasks_dir) / "tasks.jsonl")
     if blind:  # image-free control: clean items only
         tasks = [t for t in tasks if t["variant"] == "clean"]
-    if variant:
-        tasks = [t for t in tasks if t["variant"] == variant]
+    if variant:  # prefix match: "twin" selects twin1 and twin2
+        tasks = [t for t in tasks if t["variant"].startswith(variant)]
+    if family:
+        tasks = [t for t in tasks if t["family"] == family]
     if only:
         tasks = [t for t in tasks if t["id"] in only]
     tasks = tasks[:limit] if limit else tasks
