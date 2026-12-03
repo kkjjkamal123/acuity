@@ -38,6 +38,14 @@ def main(argv=None):
     an = sub.add_parser("analyze", help="summarise results into results/summary.json")
     an.add_argument("--tasks", default="out")
     an.add_argument("--results", default="results")
+    h = sub.add_parser("human", help="build the blind human-baseline page (out/human.html)")
+    h.add_argument("--tasks", default="out")
+    h.add_argument("--per-level", type=int, default=3)
+    hi = sub.add_parser("human-import", help="import human_results.json as a run named human:<name>")
+    hi.add_argument("file")
+    hi.add_argument("--name", required=True)
+    hi.add_argument("--tasks", default="out")
+    hi.add_argument("--results", default="results")
     m = sub.add_parser("models", help="list OpenRouter models that accept images")
     m.add_argument("--grep", default="")
     a = p.parse_args(argv)
@@ -56,6 +64,12 @@ def main(argv=None):
                 fit = f["fit"]
                 th = f"{fit['threshold']:.3g} [{fit['ci'][0]:.3g}, {fit['ci'][1]:.3g}] ({fit['status']})" if "threshold" in fit else fit["status"]
                 print(f"{model:28s} {fam:9s} acc {f['accuracy']:.2f}  breaking point {f['knob']}={th}")
+    elif a.cmd == "human":
+        from .human import build
+        print(build(a.tasks, a.per_level))
+    elif a.cmd == "human-import":
+        from .human import import_answers
+        print(import_answers(a.file, a.name, a.tasks, a.results))
     elif a.cmd == "models":
         data = json.load(urllib.request.urlopen("https://openrouter.ai/api/v1/models", timeout=30))["data"]
         for d in data:
