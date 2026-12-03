@@ -3,10 +3,21 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import urllib.request
 
 
+def load_env(path: str = ".env"):
+    """KEY=value lines from a gitignored .env; real environment variables win."""
+    if os.path.exists(path):
+        for line in open(path):
+            k, sep, v = line.strip().partition("=")
+            if sep and not k.startswith("#"):
+                os.environ.setdefault(k.strip(), v.strip().strip("'\""))
+
+
 def main(argv=None):
+    load_env()
     p = argparse.ArgumentParser(prog="acuity", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
     g = sub.add_parser("generate", help="generate + verify a task set")
