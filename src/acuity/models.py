@@ -29,6 +29,8 @@ def client(provider: str) -> OpenAI:
     return _clients[provider]
 
 
+NO_TOOLS = ["shell_tool", "unified_exec", "apps", "browser_use", "browser_use_external", "in_app_browser",
+            "view_image", "sleep_tool", "tool_suggest"]
 SYSTEM = "You answer questions about images. Follow the requested output format exactly."
 
 
@@ -49,17 +51,28 @@ def ask_cli(provider: str, model: str, prompt: str, png: bytes | None) -> dict:
         if not res or res[-1].get("is_error"):
             return {"raw": "", "error": (res[-1].get("result") if res else p.stderr)[:300]}
         return {"raw": res[-1]["result"], "latency": round(time.time() - t0, 2), "usage": res[-1].get("usage")}
-    with tempfile.TemporaryDirectory() as d:  # codex
-        out = os.path.join(d, "answer.txt")
-        cmd = ["codex", "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "-o", out, "-m", model]
+    with tempfile.TemporaryDirectory() as d:  # codex: an agent, so lock it down to pure vision
+        cmd = ["codex", "exec", "--json", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "-m", model]
+        for feat in NO_TOOLS:  # no shell/python to measure pixels, no browser: the answer must come from looking
+            cmd += ["--disable", feat]
         if png is not None:
             open(os.path.join(d, "task.png"), "wb").write(png)
             cmd += ["-i", os.path.join(d, "task.png")]
         p = subprocess.run(cmd + ["--", prompt], stdin=subprocess.DEVNULL, capture_output=True, text=True,
                            timeout=300, cwd=d)
-        if p.returncode or not os.path.exists(out):
+        msgs, tools = [], []
+        for line in p.stdout.splitlines():
+            try:
+                item = json.loads(line).get("item") or {}
+            except json.JSONDecodeError:
+                continue
+            if item.get("type") == "agent_message":
+                msgs.append(item.get("text", ""))
+            elif item.get("type") not in (None, "reasoning"):
+                tools.append(item.get("type"))
+        if not msgs:
             return {"raw": "", "error": (p.stderr or p.stdout)[-300:]}
-        return {"raw": open(out).read(), "latency": round(time.time() - t0, 2)}
+        return {"raw": msgs[-1], "latency": round(time.time() - t0, 2), "tools": tools}
 
 
 def ask(spec: str, prompt: str, png: bytes | None, max_tokens: int = 2048) -> dict:

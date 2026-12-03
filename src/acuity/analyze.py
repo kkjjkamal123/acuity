@@ -37,6 +37,8 @@ def analyze(tasks_dir: str = "out", results_dir: str = "results") -> dict:
     for p in sorted(Path(results_dir).glob("*.jsonl")):
         recs = latest(p, tasks)
         for r in recs.values():  # re-grade from raw replies so grader fixes apply retroactively, at no API cost
+            if r.get("tools"):  # answered with tool help (e.g. code reading pixels): not a vision result
+                r["error"] = "tool_used"
             if r["id"] in tasks and "error" not in r:
                 r["parsed"], r["correct"] = grade(tasks[r["id"]], r["raw"])
         if recs:

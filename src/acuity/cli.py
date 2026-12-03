@@ -46,6 +46,10 @@ def main(argv=None):
     hi.add_argument("--name", required=True)
     hi.add_argument("--tasks", default="out")
     hi.add_argument("--results", default="results")
+    rp = sub.add_parser("report", help="build report/index.html")
+    rp.add_argument("--tasks", default="out")
+    rp.add_argument("--results", default="results")
+    rp.add_argument("--out", default="report")
     m = sub.add_parser("models", help="list OpenRouter models that accept images")
     m.add_argument("--grep", default="")
     a = p.parse_args(argv)
@@ -70,6 +74,9 @@ def main(argv=None):
     elif a.cmd == "human-import":
         from .human import import_answers
         print(import_answers(a.file, a.name, a.tasks, a.results))
+    elif a.cmd == "report":
+        from .report import build as build_report
+        print(build_report(a.tasks, a.results, a.out))
     elif a.cmd == "models":
         data = json.load(urllib.request.urlopen("https://openrouter.ai/api/v1/models", timeout=30))["data"]
         for d in data:
