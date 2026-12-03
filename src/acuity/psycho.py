@@ -46,5 +46,13 @@ def fit_ci(x, y, g: float, easy_high: bool = True, n_boot: int = 200, seed: int 
     for _ in range(n_boot):
         i = r.integers(0, len(x), len(x))
         th.append(fit(x[i], y[i], g, easy_high)["threshold"])
-    res["ci"] = [float(np.percentile(th, 2.5)), float(np.percentile(th, 97.5))]
+    lo, hi = float(np.percentile(th, 2.5)), float(np.percentile(th, 97.5))
+    if res["status"] == "ok":
+        # Trials sit only at fixed levels, so the threshold cannot be located more finely than the tested levels
+        # that bracket it: never report a CI narrower than that bracket.
+        levels = np.unique(x)
+        below, above = levels[levels <= res["threshold"]], levels[levels >= res["threshold"]]
+        lo = min(lo, float(below.max()) if below.size else lo)
+        hi = max(hi, float(above.min()) if above.size else hi)
+    res["ci"] = [lo, hi]
     return res

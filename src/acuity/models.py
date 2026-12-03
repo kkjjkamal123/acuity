@@ -31,6 +31,7 @@ def client(provider: str) -> OpenAI:
 
 NO_TOOLS = ["shell_tool", "unified_exec", "apps", "browser_use", "browser_use_external", "in_app_browser",
             "view_image", "sleep_tool", "tool_suggest"]
+INTROSPECTION = {"list_mcp_resources", "list_mcp_resource_templates"}
 SYSTEM = "You answer questions about images. Follow the requested output format exactly."
 
 
@@ -52,7 +53,8 @@ def ask_cli(provider: str, model: str, prompt: str, png: bytes | None) -> dict:
             return {"raw": "", "error": (res[-1].get("result") if res else p.stderr)[:300]}
         return {"raw": res[-1]["result"], "latency": round(time.time() - t0, 2), "usage": res[-1].get("usage")}
     with tempfile.TemporaryDirectory() as d:  # codex: an agent, so lock it down to pure vision
-        cmd = ["codex", "exec", "--json", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "-m", model]
+        cmd = ["codex", "exec", "--json", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "-m", model,
+               "-c", 'web_search="disabled"', "-c", "mcp_servers={}"]  # no web search, no user MCP servers
         for feat in NO_TOOLS:  # no shell/python to measure pixels, no browser: the answer must come from looking
             cmd += ["--disable", feat]
         if png is not None:
@@ -68,8 +70,10 @@ def ask_cli(provider: str, model: str, prompt: str, png: bytes | None) -> dict:
                 continue
             if item.get("type") == "agent_message":
                 msgs.append(item.get("text", ""))
+            elif item.get("type") == "mcp_tool_call" and item.get("tool") in INTROSPECTION:
+                continue  # built-in self-listing with no servers configured: returns nothing, carries no information
             elif item.get("type") not in (None, "reasoning"):
-                tools.append(item.get("type"))
+                tools.append(f'{item.get("type")}:{item.get("tool", "")}'.rstrip(":"))
         if not msgs:
             return {"raw": "", "error": (p.stderr or p.stdout)[-300:]}
         return {"raw": msgs[-1], "latency": round(time.time() - t0, 2), "tools": tools}

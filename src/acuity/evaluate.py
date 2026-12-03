@@ -47,7 +47,7 @@ def run(tasks_dir: str, model: str, results_dir: str, workers: int = 4, blind: b
     tag = "blind" if blind else f"rep{repeat}" if repeat else "main"
     out = Path(results_dir) / f"{slug(model)}__{tag}.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
-    done = {(r["id"], r.get("sha256")) for r in load(out) if "error" not in r}
+    done = {(r["id"], r.get("sha256")) for r in load(out) if "error" not in r and not r.get("tools")}
     todo = [t for t in tasks if (t["id"], t["sha256"]) not in done]
 
     def one(t):

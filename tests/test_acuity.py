@@ -101,3 +101,11 @@ def test_invariance_normalises_number_formats():
     tasks = {"a": t, "b": {**t, "variant": "twin1"}}
     main = {"a": {"parsed": "5,512.7"}, "b": {"parsed": 5512.7}}
     assert invariance(tasks, main, "table")["same_answer"] == 1.0
+
+
+def test_ci_never_narrower_than_level_bracket():
+    levels = np.array([0.015, 0.03, 0.05, 0.08, 0.13, 0.25, 0.5])
+    x = np.repeat(levels, 6)
+    y = (x >= 0.05).astype(float)  # a step between 0.03 and 0.05: location inside the gap is unknown
+    res = fit_ci(x, y, g=0.2, n_boot=30)
+    assert res["ci"][0] <= 0.03 and res["ci"][1] >= 0.05
