@@ -31,7 +31,9 @@ def fit(x, y, g: float, easy_high: bool = True) -> dict | None:
             best = r
     a, lb, l = best.x
     # Threshold outside the tested range is reported as a bound, not a value.
-    status = "ok" if lx.min() <= a <= lx.max() else ("below_range" if (a < lx.min()) == easy_high else "above_range")
+    # Outside the tested range: beyond_hardest = never broke within it; before_easiest = failed even at the easiest.
+    status = "ok" if lx.min() <= a <= lx.max() else \
+        ("beyond_hardest" if (a < lx.min()) == easy_high else "before_easiest")
     return {"threshold": float(np.exp(a)), "slope": float(sign * np.exp(lb)), "lapse": float(l), "guess": g,
             "status": status}
 

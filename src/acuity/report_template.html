@@ -71,8 +71,7 @@ function breaking(f, fam){
   const v = fmtK(fam, +fit.threshold.toPrecision(2));
   if(fit.status==="ok") return [v, "95% CI " + fmtK(fam,+fit.ci[0].toPrecision(2)) + "–" + fmtK(fam,+fit.ci[1].toPrecision(2))];
   // Threshold fitted outside the tested range: report a bound, not a number.
-  const beyondHard = (fit.status==="below_range") === eh;
-  return [beyondHard ? "beyond " + fmtK(fam,hardest) : "worse than " + fmtK(fam,easiest), "outside the tested range"];
+  return [fit.status==="beyond_hardest" ? "beyond " + fmtK(fam,hardest) : "fails even at " + fmtK(fam,easiest), "outside the tested range"];
 }
 
 // ---------- header
@@ -149,12 +148,15 @@ det.append(tv); app.append(det);
 
 // ---------- robustness
 app.append(el("h2",{},"Is the model really looking?"),
-  el("p",{class:"sub"},"Three controls that accuracy alone hides. Restyled twins keep the data and answer but change fonts, colours, skew, blur, noise and JPEG; counterfactuals change one value so the answer must change; the image-free control asks the same question with no image at all."));
-const rt = el("table"); rt.append(el("tr",{},el("th",{},"Reader"),el("th",{},"Same answer on restyled twins"),el("th",{},"Right on both original and counterfactual"),el("th",{},"Image-free control (vs chance)"),el("th",{},"Identical answers on repeat runs")));
+  el("p",{class:"sub"},"Three controls that accuracy alone hides. Restyled twins keep the data and answer but change fonts, colours, skew, blur, noise and JPEG; counterfactuals change one value so the answer must change; the image-free control asks the same question with no image at all. The degradation column pairs each blurred, skewed, noisy or JPEG-compressed twin with its own original, and keeps only twins where plain Tesseract OCR still reads the answer, so the information is provably still there."));
+const rt = el("table"); rt.append(el("tr",{},el("th",{},"Reader"),el("th",{},"Same answer on restyled twins"),el("th",{},"Biggest drop on scan-degraded twins OCR can still read"),el("th",{},"Right on both original and counterfactual"),el("th",{},"Image-free control (vs chance)"),el("th",{},"Identical answers on repeat runs")));
 const avg = (m,k,sub) => { const v=Object.values(D.models[m].families).map(f=>f[k]?.[sub]).filter(x=>x!=null); return v.length? v.reduce((a,b)=>a+b)/v.length : null; };
 models.forEach(m=>{ const M=D.models[m];
   rt.append(el("tr",{},el("td",{},el("span",{class:"key",style:`background:${color(m)}`}),name(m)),
     el("td",{class:"num"},pct(avg(m,"invariance","same_answer"))),
+    el("td",{class:"num"},(()=>{ const d=Object.entries(M.families).filter(([,f])=>f.degradation)
+      .map(([k,f])=>[k,f.degradation]).sort((a,b)=>(b[1].clean_acc-b[1].legible_twin_acc)-(a[1].clean_acc-a[1].legible_twin_acc))[0];
+      return d ? pct(d[1].clean_acc)+" → "+pct(d[1].legible_twin_acc)+" ("+d[0]+", "+d[1].n_pairs+" pairs)" : "–"; })()),
     el("td",{class:"num"},pct(avg(m,"counterfactual","both_correct"))),
     el("td",{class:"num"}, M.blind ? pct(M.blind.acc)+" vs "+pct(M.blind.chance) : "–"),
     el("td",{class:"num"}, M.repeat_agreement ? pct(M.repeat_agreement.identical)+" ("+M.repeat_agreement.runs+" runs)" : "–"))); });

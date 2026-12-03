@@ -83,3 +83,21 @@ def test_psychometric_fit_recovers_known_threshold():
     y = r.random(len(x)) < p_curve(x, np.log(5.0), 3.0, 0.25, 0.02)
     res = fit_ci(x, y, g=0.25, n_boot=50)
     assert res["status"] == "ok" and res["ci"][0] < 5.0 < res["ci"][1] and abs(res["threshold"] - 5) < 1.5
+
+
+@pytest.mark.parametrize("easy_high", [True, False])
+def test_out_of_range_threshold_is_labelled_beyond_hardest(easy_high):
+    levels = np.array([8, 16, 32, 48, 64, 96, 128], float)
+    x = np.repeat(levels, 20)
+    rate = 0.97  # never really breaks inside the tested range
+    y = np.random.default_rng(1).random(len(x)) < rate
+    from acuity.psycho import fit
+    assert fit(x, y, 0.0, easy_high)["status"] in ("beyond_hardest", "ok")
+
+
+def test_invariance_normalises_number_formats():
+    from acuity.analyze import invariance
+    t = {"family": "table", "variant": "clean", "group": "g", "kind": "number"}
+    tasks = {"a": t, "b": {**t, "variant": "twin1"}}
+    main = {"a": {"parsed": "5,512.7"}, "b": {"parsed": 5512.7}}
+    assert invariance(tasks, main, "table")["same_answer"] == 1.0

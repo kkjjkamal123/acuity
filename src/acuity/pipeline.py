@@ -8,7 +8,7 @@ from pathlib import Path
 from . import nuisance
 from .common import STYLES, rng_for, sha256
 from .families import FAMILIES
-from .verify import verify
+from .verify import legible_after_degradation, verify
 
 MAX_ATTEMPTS = 6
 
@@ -40,6 +40,8 @@ def build_group(args) -> tuple[list, list]:
             t.id, t.group, t.variant, t.nuisance = f"{group}_{variant}", group, variant, nz
             t.image = nuisance.apply(t.image, nz, seed, STYLES[style]["paper"])
             t.sha256 = sha256(t.image)
+            if nz:
+                t.spec["degraded_ocr_ok"] = legible_after_degradation(t)
             t.image.save(Path(out) / "img" / f"{t.id}.png")
             built.append(t.record())
         if built and built[0]["variant"] == "clean":

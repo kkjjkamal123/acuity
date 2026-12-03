@@ -9,7 +9,8 @@ import numpy as np
 
 from .evaluate import load
 from .families import FAMILIES
-from .grade import grade
+from .grade import grade, to_number
+from .verify import norm
 from .psycho import fit_ci
 
 
@@ -67,6 +68,7 @@ def analyze(tasks_dir: str = "out", results_dir: str = "results") -> dict:
                 {"status": "all_correct" if sum(y) else "all_wrong"}
             f["invariance"] = invariance(tasks, main, name)
             f["counterfactual"] = counterfactual(tasks, main, name)
+            f["degradation"] = degradation(tasks, main, name)
             m["families"][name] = f
         if "blind" in tags:
             b = [(tasks[i], r) for i, r in tags["blind"].items() if i in tasks and "error" not in r]
@@ -79,15 +81,38 @@ def analyze(tasks_dir: str = "out", results_dir: str = "results") -> dict:
     return out
 
 
+def canon(t: dict, v) -> str:
+    """Normalised answer, so '5,512.7' and '5512.7' count as the same reply."""
+    if t["kind"] == "number":
+        x = to_number(v) if v is not None else None
+        return "none" if x is None else f"{x:.2f}"
+    return norm(v) if v is not None else "none"
+
+
 def invariance(tasks, main, fam) -> dict | None:
     """Share of groups where the model gives the same answer on the clean item and every restyled/degraded twin."""
     groups = defaultdict(list)
     for i, r in main.items():
         t = tasks[i]
         if t["family"] == fam and t["variant"] != "counterfactual":
-            groups[t["group"]].append(str(r["parsed"]).strip().lower())
+            groups[t["group"]].append(canon(t, r["parsed"]))
     full = [len(set(v)) == 1 for v in groups.values() if len(v) >= 2]
     return {"groups": len(full), "same_answer": float(np.mean(full))} if full else None
+
+
+def degradation(tasks, main, fam) -> dict | None:
+    """Paired: each scan-degraded twin that plain OCR can still read vs its own clean original."""
+    pairs = []
+    for i, r in main.items():
+        t = tasks[i]
+        if t["family"] == fam and t["variant"].startswith("twin") and t["spec"].get("degraded_ocr_ok"):
+            c = main.get(f"{t['group']}_clean")
+            if c:
+                pairs.append((c["correct"], r["correct"]))
+    if not pairs:
+        return None
+    return {"clean_acc": float(np.mean([a for a, _ in pairs])), "legible_twin_acc": float(np.mean([b for _, b in pairs])),
+            "n_pairs": len(pairs)}
 
 
 def counterfactual(tasks, main, fam) -> dict | None:

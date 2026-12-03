@@ -34,6 +34,13 @@ def ocr_check(task: Task) -> list[str]:
     return [f"ocr: token {t!r} not legible" for t in missing.values()]
 
 
+def legible_after_degradation(task: Task) -> bool:
+    """Do the answer's tokens survive the nuisance degradation? Recorded, not gated: twins may legitimately be hard."""
+    probe = Task(task.family, task.seed, task.knob, task.knob_name, task.question, task.answer, task.kind,
+                 task.spec, ocr_tokens=task.ocr_tokens, master=task.image)
+    return not ocr_check(probe)
+
+
 def verify(task: Task, fam) -> list[str]:
     errs = [] if same(fam.solve2(task.spec), task.answer, task.tol) else ["solver2: disagrees with spec answer"]
     if hasattr(fam, "pixel_check"):
