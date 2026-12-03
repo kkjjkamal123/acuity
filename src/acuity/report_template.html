@@ -46,9 +46,9 @@ ul.check{padding-left:20px}ul.check li{margin:4px 0}
 <body class="viz-root"><main id="app"></main><div class="tip" id="tip" role="tooltip"></div>
 <script>
 const D = __DATA__;
-const ORDER = ["codex:gpt-6-luna","claude:sonnet","claude:haiku","nim:nvidia/nemotron-3.5-super-vl-120b-a12b","ollama:qwen3-vl:8b","ollama:gemma3:4b"];
+const ORDER = ["codex:gpt-6-luna","claude:sonnet","claude:haiku","nim:nvidia/nemotron-3.5-super-vl-120b-a12b","ollama:qwen3-vl:8b-instruct","ollama:gemma3:4b"];
 const NAMES = {"codex:gpt-6-luna":"GPT-6 Luna","claude:sonnet":"Claude Sonnet 5.5","claude:haiku":"Claude Haiku 5.5",
-  "ollama:qwen3-vl:8b":"Qwen3-VL 8B (local)","ollama:gemma3:4b":"Gemma 3 4B (local)","nim:nvidia/nemotron-3.5-super-vl-120b-a12b":"Nemotron 3.5 VL 120B"};
+  "ollama:qwen3-vl:8b-instruct":"Qwen3-VL 8B (local)","ollama:gemma3:4b":"Gemma 3 4B (local)","nim:nvidia/nemotron-3.5-super-vl-120b-a12b":"Nemotron 3.5 VL 120B"};
 // Colour follows the entity, never its rank: each model's slot is fixed by the ORDER registry; humans get the primary ink.
 const slot = {}; ORDER.forEach((m,i)=>slot[m]=i); let nextSlot = ORDER.length;
 Object.keys(D.models).sort().forEach(m=>{ if(!(m in slot) && !m.startsWith("human")) slot[m]=nextSlot++; });
