@@ -27,7 +27,7 @@ def gallery(tasks: dict, results_dir: str, per_family: int = 3) -> list[dict]:
     wrong = defaultdict(list)
     for p in sorted(Path(results_dir).glob("*.jsonl")):
         for i, r in latest(p, tasks).items():
-            if "error" in r or r["model"].startswith("human"):
+            if "error" in r or r.get("tools") or r["tag"] != "main" or r["model"].startswith("human"):  # with-image answers only
                 continue
             parsed, ok = grade(tasks[i], r["raw"])
             if not ok:
