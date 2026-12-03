@@ -91,7 +91,9 @@ def ask(spec: str, prompt: str, png: bytes | None, max_tokens: int = 2048) -> di
         t0 = time.time()
         try:
             r = client(provider).chat.completions.create(
-                model=model, messages=[{"role": "user", "content": content}], temperature=0, max_tokens=max_tokens)
+                model=model, messages=[{"role": "user", "content": content}], temperature=0, max_tokens=max_tokens,
+                # Local thinking models (Qwen3-VL) otherwise spend the whole budget reasoning and return nothing.
+                extra_body={"reasoning_effort": "none"} if provider == "ollama" else None)
             return {"raw": r.choices[0].message.content or "", "latency": round(time.time() - t0, 2),
                     "usage": r.usage.model_dump() if r.usage else None}
         except (RateLimitError, APIConnectionError) as e:
