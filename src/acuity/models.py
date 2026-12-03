@@ -1,14 +1,18 @@
-"""One OpenAI-compatible client for OpenRouter, NVIDIA NIM and local Ollama. Model spec = 'provider:model_id'."""
+"""Model access, all zero-cost: subscription CLIs (Claude Code, Codex) plus OpenAI-compatible free tiers
+(Gemini AI Studio, NVIDIA NIM, local Ollama). Model spec = 'provider:model_id'."""
 from __future__ import annotations
 
 import base64
+import json
 import os
+import subprocess
+import tempfile
 import time
 
 from openai import APIConnectionError, APIStatusError, OpenAI, RateLimitError
 
 PROVIDERS = {
-    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai/", "GEMINI_API_KEY"),
     "nim": ("https://integrate.api.nvidia.com/v1", "NVIDIA_API_KEY"),
     "ollama": ("http://localhost:11434/v1", None),
 }
@@ -25,8 +29,43 @@ def client(provider: str) -> OpenAI:
     return _clients[provider]
 
 
+SYSTEM = "You answer questions about images. Follow the requested output format exactly."
+
+
+def ask_cli(provider: str, model: str, prompt: str, png: bytes | None) -> dict:
+    """Subscription models through their vendors' own CLIs: 'claude:<model>' (Claude Code), 'codex:<model>'."""
+    t0 = time.time()
+    if provider == "claude":
+        content = [{"type": "text", "text": prompt}]
+        if png is not None:
+            content.insert(0, {"type": "image", "source": {"type": "base64", "media_type": "image/png",
+                                                           "data": base64.b64encode(png).decode()}})
+        msg = json.dumps({"type": "user", "message": {"role": "user", "content": content}})
+        cmd = ["claude", "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
+               "--model", model, "--system-prompt", SYSTEM, "--tools", "", "--strict-mcp-config",
+               "--no-session-persistence"]
+        p = subprocess.run(cmd, input=msg, capture_output=True, text=True, timeout=300)
+        res = [d for d in (json.loads(l) for l in p.stdout.splitlines() if l.startswith("{")) if d.get("type") == "result"]
+        if not res or res[-1].get("is_error"):
+            return {"raw": "", "error": (res[-1].get("result") if res else p.stderr)[:300]}
+        return {"raw": res[-1]["result"], "latency": round(time.time() - t0, 2), "usage": res[-1].get("usage")}
+    with tempfile.TemporaryDirectory() as d:  # codex
+        out = os.path.join(d, "answer.txt")
+        cmd = ["codex", "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "-o", out, "-m", model]
+        if png is not None:
+            open(os.path.join(d, "task.png"), "wb").write(png)
+            cmd += ["-i", os.path.join(d, "task.png")]
+        p = subprocess.run(cmd + ["--", prompt], stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                           timeout=300, cwd=d)
+        if p.returncode or not os.path.exists(out):
+            return {"raw": "", "error": (p.stderr or p.stdout)[-300:]}
+        return {"raw": open(out).read(), "latency": round(time.time() - t0, 2)}
+
+
 def ask(spec: str, prompt: str, png: bytes | None, max_tokens: int = 2048) -> dict:
     provider, model = spec.split(":", 1)
+    if provider in ("claude", "codex"):
+        return ask_cli(provider, model, prompt, png)
     content = [{"type": "text", "text": prompt}]
     if png is not None:
         url = "data:image/png;base64," + base64.b64encode(png).decode()

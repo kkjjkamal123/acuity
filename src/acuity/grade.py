@@ -13,7 +13,10 @@ def extract(raw: str):
         try:
             return json.loads(m)["answer"]
         except (json.JSONDecodeError, KeyError):
-            continue
+            # Unquoted value like {"answer": Apex}: a format slip, not a perception error, so read it leniently.
+            v = re.search(r"\"answer\"\s*:\s*\"?([^\"{}]*?)\"?\s*\}", m)
+            if v and v.group(1).strip() and v.group(1).strip() != "null":
+                return v.group(1).strip()
     return None
 
 

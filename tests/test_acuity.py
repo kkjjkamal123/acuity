@@ -70,6 +70,7 @@ def test_grade_number(raw, ok):
 @pytest.mark.parametrize("raw,ok", [
     ('{"answer": "Net banking"}', True), ('{"answer": "net  banking"}', True), ('{"answer": "UPI"}', False),
     ('{"answer": "Net banking or UPI"}', False), ('{"answer": "UPI"} actually {"answer": "Net banking"}', True),
+    ('{"answer": Net banking}', True), ('{"answer": UPI}', False),
 ])
 def test_grade_choice(raw, ok):
     assert grade(CH, raw)[1] is ok
