@@ -1,0 +1,5 @@
+task set:  671 shared, 0 extra, 0 missing
+answers:   671/671 identical
+data:      671/671 identical specs
+images:    671/671 byte-identical PNG files
+PASS: same verified tasks, same answers

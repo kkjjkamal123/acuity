@@ -1,0 +1,13 @@
+{
+  "seed": 2026,
+  "groups": 168,
+  "tasks": 671,
+  "rejected_renders": 1,
+  "by_family": {
+    "bar": 168,
+    "invoice": 167,
+    "table": 168,
+    "checkbox": 168
+  }
+}
+generation took 211 s

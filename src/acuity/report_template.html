@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Acuity: an eye exam for multimodal AI</title>
+<title>Acuity by ENTITY: an eye exam for multimodal AI</title>
 <style>
 .viz-root{color-scheme:light;--page:#f9f9f9;--surface-1:#ffffff;--text-primary:#191919;--text-secondary:#666666;
  --grid:#e7e7e7;--axis:#c2c2c2;--border:rgba(11,11,11,.10);--human:#191919;
@@ -54,7 +54,7 @@ const slot = {}; ORDER.forEach((m,i)=>slot[m]=i); let nextSlot = ORDER.length;
 Object.keys(D.models).sort().forEach(m=>{ if(!(m in slot) && !m.startsWith("human")) slot[m]=nextSlot++; });
 const models = Object.keys(D.models).sort((a,b)=>(a.startsWith("human")?999:slot[a])-(b.startsWith("human")?999:slot[b]));
 const color = m => m.startsWith("human") ? "var(--human)" : `var(--s${slot[m]%7+1})`;
-const name = m => NAMES[m] || (m.startsWith("human:") ? "Human (" + m.slice(6) + ")" : m.replace(/^[a-z]+:/,""));
+const name = m => NAMES[m] || (m.startsWith("human:") ? "Human (" + m[6].toUpperCase() + m.slice(7) + ")" : m.replace(/^[a-z]+:/,""));
 const pct = v => v==null ? "–" : Math.round(v*100) + "%";
 const fmtK = (fam,x) => { const u=D.families[fam].label[1]; return (fam==="checkbox"? x : (+x).toLocaleString()) + u; };
 const el = (tag, attrs={}, ...kids) => { const e=document.createElement(tag); for(const [k,v] of Object.entries(attrs)) e.setAttribute(k,v);
@@ -68,7 +68,7 @@ function breaking(f, fam){
   const hardest = eh ? L[0] : L[L.length-1], easiest = eh ? L[L.length-1] : L[0];
   if(fit.status==="all_correct") return ["never failed", "even at " + fmtK(fam,hardest)];
   if(fit.status==="all_wrong") return ["always failed", "even at " + fmtK(fam,easiest)];
-  if(fit.status==="beyond_hardest" && f.accuracy<0.85)  // no clean break: errors spread across every level
+  if(fit.status==="beyond_hardest" && Math.max(...f.levels.map(l=>l.acc))<0.9)  // flat: not even the easiest level is reliable
     return ["never reliable", "≈" + pct(f.accuracy) + " at every level"];
   const v = fmtK(fam, +fit.threshold.toPrecision(2));
   if(fit.status==="ok") return [v, "95% CI " + fmtK(fam,+fit.ci[0].toPrecision(2)) + "–" + fmtK(fam,+fit.ci[1].toPrecision(2))];
@@ -78,10 +78,10 @@ function breaking(f, fam){
 
 // ---------- header
 const nTasks = D.gen.tasks, nModels = models.filter(m=>!m.startsWith("human")).length;
-app.append(el("h1",{},"Acuity: an eye exam for multimodal AI"),
+app.append(el("h1",{},"Acuity by ENTITY: an eye exam for multimodal AI"),
   el("p",{class:"lede"},"Before you trust a vision model with invoices, tables, forms and charts: the exact text size, table density, ink contrast and bar difference at which each model stops seeing correctly, measured against a human on the same images."));
 const tiles = el("div",{class:"tiles"});
-[[nTasks.toLocaleString(),"verified tasks (seed " + D.gen.seed + ", rebuilds byte-identical)"],
+[[nTasks.toLocaleString(),"verified tasks (seed " + D.gen.seed + ", rebuilds with identical answers)"],
  [D.rejections,"renders rejected by the verifiers before shipping"],
  [nModels,"AI models tested" + (models.some(m=>m.startsWith("human"))?" + human baseline":"")],
  ["0","answers from an LLM judge: grading is exact-match"]].forEach(([v,l])=>tiles.append(el("div",{class:"tile"},el("div",{class:"v"},v),el("div",{class:"l"},l))));
@@ -162,7 +162,7 @@ models.forEach(m=>{ const M=D.models[m];
     el("td",{class:"num"},pct(avg(m,"counterfactual","both_correct"))),
     el("td",{class:"num"}, M.blind ? pct(M.blind.acc)+" vs "+pct(M.blind.chance) : "–"),
     el("td",{class:"num"}, M.repeat_agreement ? pct(M.repeat_agreement.identical)+" ("+M.repeat_agreement.runs+" runs)" : "–"))); });
-app.append(rt, el("p",{class:"ci"},"A dash means that control was not run for that reader (subscription models were run on the 168 original items only, to stay within plan limits)."));
+app.append(rt, el("p",{class:"ci"},"A dash means that control was not run for that reader (subscription models ran the 168 original items only, to stay within plan limits; the human answered original items only)."));
 
 // ---------- gallery
 app.append(el("h2",{},"Where models go wrong"),
@@ -184,7 +184,7 @@ const ul = el("ul",{class:"check"});
  "Pixel read-back: bar heights are measured from the rendered pixels and must reproduce the data's order and proportions; checkbox ticks are found by contour detection and must be in the right box.",
  "OCR read-back: Tesseract must read every token the answer depends on from the clean render (several page-segmentation passes).",
  "Resolvability: a bar task whose two tallest bars differ by less than 1 pixel is rejected as unanswerable.",
- "Determinism: the same seed rebuilds byte-identical images (SHA-256 stored per task); results are tied to that hash.",
+ "Determinism: the same seed rebuilds the same tasks and answers (byte-identical images on the same platform; SHA-256 stored per task); results are tied to that hash.",
  "Mutation tests: deliberately wrong answer keys, images out of sync with their keys, and erased answers are all rejected by the verifier.",
  "Strict grading: exact match after normalising number formats; hedged answers that name two options are wrong. No LLM judge anywhere."]
  .forEach(s=>ul.append(el("li",{},s)));

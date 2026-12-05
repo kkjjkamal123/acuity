@@ -1,4 +1,4 @@
-# Acuity: an eye exam for multimodal AI
+# Acuity by ENTITY: an eye exam for multimodal AI
 
 **Innodata AI Hackathon 2026, Track 2: Visual Task Factory**
 
@@ -6,6 +6,9 @@ Vision models read invoices, tables, forms and charts. Acuity finds out **how sm
 things can get before a model stops seeing them correctly**, the way an optometrist finds the smallest line you can read.
 It does this on synthetic document and chart images whose answers are known by construction and then independently
 verified, and it puts each model's breaking point next to a human's on the same images.
+
+**Submission materials:** [solution deck](docs/deck.pdf) · [technical write-up](docs/TECHNICAL.md) ·
+[demo video](docs/acuity_demo.mp4) · [interactive report](report/index.html) (open locally) · [pitch and Q&A](docs/PITCH.md)
 
 ```
 generate (seeded) ──► verify (4 independent checks) ──► degrade (twins) ──► ask models ──► grade (exact) ──► fit breaking points ──► report
@@ -32,15 +35,29 @@ generate (seeded) ──► verify (4 independent checks) ──► degrade (twi
 | Checkbox form | Which option is ticked? | tick-mark ink contrast: 0.5 → 0.015 |
 
 Each family × 7 levels × 6 seeds = 168 base items, and each gets 2 restyled/degraded twins and 1 counterfactual. That makes **671
-verified tasks** for seed 2026. The set rebuilds byte-identically from the seed (`sha256` is stored per image).
+verified tasks** for seed 2026. The set rebuilds from the seed: same tasks and answers everywhere, byte-identical images on the same platform (`sha256` is stored per image).
+
+## Quick check for judges (Docker, no API keys)
+
+```bash
+docker build -t acuity . && docker run --rm acuity
+```
+
+This runs the 39 tests, rebuilds all 671 tasks from seed 2026 and checks the task set and every answer against the committed set, then
+re-grades the committed model replies and rebuilds the report. It takes about 10 minutes (OCR verification of every
+render is slower inside Docker; natively it takes 1–4 minutes). Logs go to `evidence/`; add
+`-v "$PWD/evidence:/app/evidence"` to keep them. The committed `evidence/` holds the logs from our own runs, including
+`docker_run.log`. The same steps without Docker:
+`sh scripts/reproduce.sh`.
 
 ## Setup
 
 ```bash
 brew install tesseract uv           # OCR used by the verifier; uv for Python
 uv sync
-uv run pytest -q                    # 38 tests
-uv run acuity generate --seed 2026  # ~1 min on 8 cores -> out/tasks.jsonl, out/img/, out/rejections.jsonl
+uv run pytest -q                    # 39 tests
+uv run acuity generate --seed 2026 --out rebuild   # ~1-4 min -> rebuild/tasks.jsonl, rebuild/img/, rebuild/rejections.jsonl
+uv run python scripts/compare_rebuild.py out rebuild   # same tasks and answers as the committed set?
 ```
 
 Model access (all free; use any subset):
@@ -77,14 +94,19 @@ Runs are resumable and tied to each image's hash, so a rerun only asks what is m
 - **Degraded twins are OCR-audited too**: we record whether plain Tesseract can still read the answer after
   blur/JPEG/skew/noise, and the degradation metric only uses twins where it can.
 - **Mutation tests** (`tests/`): wrong answer keys, images out of sync with their keys, and erased answers are all
-  rejected by the verifier.
+  rejected by the verifier. See it live: `uv run python scripts/mutation_demo.py`.
 - **Grader fuzzing**: currency symbols, thousands separators, code fences, unquoted JSON, and hedged answers ("A or B" is wrong).
 - **Image-free control**: the same questions with no image must score at chance, or the questions leak the answer.
-- **Determinism**: same seed, byte-identical images (checked: a from-scratch rebuild reproduced 671/671 image hashes and answers); analysis re-grades from the raw replies, so grader fixes never need new API calls.
+- **Logs**: `evidence/` holds the pytest log, generation timing, the rebuild check and the analysis output.
+  [`docs/TECHNICAL.md`](docs/TECHNICAL.md) section 10 lists every problem found during the build and its fix.
+- **Determinism**: same seed, same tasks and answers. On macOS a from-scratch rebuild reproduced 671/671 image files byte for byte; in
+  Docker (Linux) the task set and all 671 answers are identical, while PNG bytes and some glyph anti-aliasing differ (different
+  compression and font rasteriser builds), and 8 degraded twins flip the "plain OCR can still read it" flag (different Tesseract
+  build). Results are keyed to the committed `out/tasks.jsonl`, so analysis works everywhere; analysis re-grades from the raw replies, so grader fixes never need new API calls.
 
 ## Results
 
-Six models from five vendors, ₹0 total cost. Open `report/index.html` for the full picture (breaking-point table,
+Six models from five vendors (OpenAI, Anthropic, NVIDIA, Alibaba, Google), plus a human, ₹0 total cost. Open `report/index.html` for the full picture (breaking-point table,
 curves, controls and a gallery of mistakes); [`docs/TECHNICAL.md`](docs/TECHNICAL.md) has the method and every number.
 
 | Reader | Invoice font | Table rows | Faint tick | Bar gap |
@@ -95,12 +117,15 @@ curves, controls and a gallery of mistakes); [`docs/TECHNICAL.md`](docs/TECHNICA
 | Nemotron 3.5 VL 120B | 3.9 px | beyond 128 | 0.048 | 0.77% |
 | Qwen3-VL 8B (local) | **3.8 px** | 81 | **0.028** | beyond 0.5% |
 | Gemma 3 4B (local) | 4.9 px | 31 | 0.094 | flat ≈ 74% |
+| **Human** (1 person, 43 items) | ≈5 px | beyond 128 | **0.021** | beyond 0.5% |
 
 - **Scans break table reading.** On the same 84 tables, Nemotron drops from 95% to 69% under mild blur, skew or JPEG,
   although plain OCR still reads every answer.
 - **Small is not blind.** The free 8B Qwen3-VL has the sharpest perception of all six, but loses dense tables.
 - **The errors are dangerous ones.** They are confident, one-digit misreads (`INV-88889` read as `INV-88789`), and on faint
   ticks GPT says "None".
+- **Humans make the same errors.** The human misread `25,016.26` as `25,616.26` at 4 px and swapped digits in a dense
+  table, but saw fainter ticks than any model (0.021).
 - **No leakage, measured noise.** With no image, every model scores at chance (about 9%). Even at temperature 0, Nemotron
   repeats the same answer on only 90% of items.
 
@@ -112,7 +137,9 @@ src/acuity/            verify.py nuisance.py pipeline.py         verified genera
                        models.py evaluate.py grade.py             asking and exact grading
                        psycho.py analyze.py report.py human.py    breaking points, controls, report, human baseline
 samples/               16 example tasks (one group per family: clean, two twins, counterfactual)
-results/               raw model replies (JSONL), summary.json
+results/               raw model replies (JSONL, incl. the human run), summary.json
+evidence/              logs from scripts/reproduce.sh
+docs/                  TECHNICAL.md (write-up), PITCH.md, deck.pdf, demo video
 report/                the static report
 ```
 

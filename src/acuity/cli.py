@@ -4,7 +4,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import urllib.request
 
 
 def load_env(path: str = ".env"):
@@ -18,7 +17,9 @@ def load_env(path: str = ".env"):
 
 def demo(a):
     import random
+    import shutil
     import subprocess
+    import sys
     import tempfile
 
     from .common import png_bytes
@@ -39,7 +40,9 @@ def demo(a):
         return
     path = tempfile.NamedTemporaryFile(suffix=".png", delete=False).name
     t.image.save(path)
-    subprocess.run(["open", path], check=False)  # show the audience the image
+    print(f"   Image: {path}")
+    if sys.stdout.isatty() and shutil.which("open"):  # show the audience the image (macOS)
+        subprocess.run(["open", path], check=False)
     rec = {**t.record(), "id": "demo"}
     print(f"3. Question: {t.question}\n   Asking {a.model} ...")
     r = ask(a.model, prompt(rec), png_bytes(t.image))
@@ -87,8 +90,6 @@ def main(argv=None):
     dm.add_argument("--family", default="invoice")
     dm.add_argument("--level", type=int, default=3, help="difficulty level index 0 (hardest) .. 6")
     dm.add_argument("--seed", type=int)
-    m = sub.add_parser("models", help="list OpenRouter models that accept images")
-    m.add_argument("--grep", default="")
     a = p.parse_args(argv)
 
     if a.cmd == "generate":
@@ -117,13 +118,6 @@ def main(argv=None):
         print(build_report(a.tasks, a.results, a.out))
     elif a.cmd == "demo":
         demo(a)
-    elif a.cmd == "models":
-        data = json.load(urllib.request.urlopen("https://openrouter.ai/api/v1/models", timeout=30))["data"]
-        for d in data:
-            if "image" in d.get("architecture", {}).get("input_modalities", []) and a.grep.lower() in d["id"].lower():
-                pr = d.get("pricing", {})
-                print(f"{d['id']:60s} in ${float(pr.get('prompt', 0)) * 1e6:7.3f}/M  "
-                      f"img ${float(pr.get('image', 0) or 0):.5f}")
 
 
 if __name__ == "__main__":

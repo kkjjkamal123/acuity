@@ -65,8 +65,12 @@ def build(tasks_dir: str = "out", results_dir: str = "results", out_dir: str = "
     gal = gallery(tasks, results_dir)
     outp = Path(out_dir)
     (outp / "img").mkdir(parents=True, exist_ok=True)
-    for g in gal:
-        shutil.copy(Path(tasks_dir) / "img" / f"{g['id']}.png", outp / "img" / f"{g['id']}.png")
+    for g in gal:  # task images aren't in git (152 MB); the committed report/img copies serve a fresh checkout
+        src, dst = Path(tasks_dir) / "img" / f"{g['id']}.png", outp / "img" / f"{g['id']}.png"
+        if src.exists():
+            shutil.copy(src, dst)
+        elif not dst.exists():
+            raise FileNotFoundError(f"{src} missing: run `acuity generate --out {tasks_dir}` first")
     data = {
         "date": date.today().isoformat(), "gen": gen, "rejections": len(rejects),
         "reject_reasons": sorted({e.split(":")[0] for r in rejects for e in r["errors"]}),

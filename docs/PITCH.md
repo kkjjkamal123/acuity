@@ -15,7 +15,8 @@
 > pixel measurement of the rendered image, OCR read-back, and a check that the difference is at least one pixel. We
 > also test the verifier itself: wrong keys and erased answers are all rejected."
 
-**1:20–1:50 · Live run** (terminal: `uv run acuity demo nim:nvidia/nemotron-3.5-super-vl-120b-a12b --family table`)
+**1:20–1:50 · Live run** (terminal: `uv run acuity demo nim:nvidia/nemotron-3.5-super-vl-120b-a12b --family checkbox --level 1 --seed 3`;
+this seed reproduces the "None" answer on a faint tick)
 > "One command generates a brand-new task, verifies it, asks the model and grades it with exact match. No AI judge."
 
 **1:50–2:40 · Findings** (on screen: the breaking-point table, then the degradation row)
@@ -59,6 +60,11 @@ had no image it *did* try web search, which we caught, voided and re-asked. Answ
 **"Your bar and table results say 'never failed'. Isn't the test too easy?"**
 For frontier models, yes, and that is the finding: they resolve a 0.5% bar gap (about 2 px) and 128-row tables. The dial
 does find a break for smaller models (Nemotron at 0.77%, Gemma at about 31 rows). Extending the dials is one line per family.
+
+**"One human is not a baseline."**
+Agreed, it is a calibration point, and we say so. It already shows two things: the human sees fainter ticks (0.021) than
+any model, and makes the same one-digit slips models make. The labelling page is offline and blind, so adding people
+takes 30 minutes each and no code.
 
 **"Why only 6 trials per level?"**
 Zero budget and subscription limits. The confidence intervals are honest about it: they are never narrower than the gap
