@@ -46,7 +46,9 @@ def demo(a):
     rec = {**t.record(), "id": "demo"}
     print(f"3. Question: {t.question}\n   Asking {a.model} ...")
     r = ask(a.model, prompt(rec), png_bytes(t.image))
-    parsed, ok = grade(rec, r.get("raw", "")) if "error" not in r else (None, False)
+    if "error" in r:
+        raise SystemExit(f"4. No reply from {a.model}: {r['error']}")
+    parsed, ok = grade(rec, r["raw"])
     print(f"4. Model said: {parsed!r}   verified answer: {t.answer!r}   -> {'CORRECT' if ok else 'WRONG'}")
 
 

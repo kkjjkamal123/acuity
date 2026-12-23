@@ -49,9 +49,12 @@ def run(tasks_dir: str, model: str, results_dir: str, workers: int = 4, blind: b
     out.parent.mkdir(parents=True, exist_ok=True)
     done = {(r["id"], r.get("sha256")) for r in load(out) if "error" not in r and not r.get("tools")}
     todo = [t for t in tasks if (t["id"], t["sha256"]) not in done]
+    img = Path(tasks_dir) / "img"
+    if todo and not blind and not img.is_dir():  # task images aren't in git (152 MB)
+        raise SystemExit(f"{img} is missing: run `acuity generate --out rebuild`, then use `--tasks rebuild`")
 
     def one(t):
-        png = None if blind else (Path(tasks_dir) / "img" / f"{t['id']}.png").read_bytes()
+        png = None if blind else (img / f"{t['id']}.png").read_bytes()
         r = ask(model, prompt(t, blind), png)
         parsed, ok = grade(t, r["raw"]) if "error" not in r else (None, False)
         return {"id": t["id"], "sha256": t["sha256"], "model": model, "tag": tag, **r, "parsed": parsed, "correct": ok}

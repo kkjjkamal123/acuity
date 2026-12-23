@@ -67,7 +67,7 @@ Model access (all free; use any subset):
 | `claude:haiku`, `claude:sonnet` | Claude Code CLI logged in to a Claude subscription. The image goes in-line with tools disabled and a minimal system prompt. |
 | `codex:<model>` | Codex CLI logged in to ChatGPT. Shell, browser, apps and image-viewer tools are **disabled**, and every event is logged; any tool use voids the answer. |
 | `nim:<model>` | `NVIDIA_API_KEY=...` in `.env` (free key from build.nvidia.com) |
-| `ollama:<model>` | local Ollama, e.g. `ollama pull qwen3-vl:8b` |
+| `ollama:<model>` | local Ollama, e.g. `ollama pull qwen3-vl:8b-instruct` |
 
 ```bash
 uv run acuity eval nim:nvidia/nemotron-3.5-super-vl-120b-a12b          # all tasks
@@ -79,6 +79,9 @@ uv run acuity human-import ~/Downloads/human_results.json --name alice
 uv run acuity analyze          # results/summary.json
 uv run acuity report           # report/index.html (static, offline)
 ```
+
+The task images are not in git (152 MB). On a fresh clone, run `generate` as above and add
+`--tasks rebuild --results my_results` to these commands.
 
 Runs are resumable and tied to each image's hash, so a rerun only asks what is missing or changed.
 
@@ -126,8 +129,8 @@ curves, controls and a gallery of mistakes); [`docs/TECHNICAL.md`](docs/TECHNICA
   ticks GPT says "None".
 - **Humans make the same errors.** The human misread `25,016.26` as `25,616.26` at 4 px and swapped digits in a dense
   table, but saw fainter ticks than any model (0.021).
-- **No leakage, measured noise.** With no image, every model scores at chance (about 9%). Even at temperature 0, Nemotron
-  repeats the same answer on only 90% of items.
+- **No leakage, measured noise.** With no image, every model tested (five of the six) scores at chance (about 9%). Even at
+  temperature 0, Nemotron repeats the same answer on only 90% of items.
 
 ## Repository map
 

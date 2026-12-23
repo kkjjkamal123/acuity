@@ -66,7 +66,7 @@ The families are chosen for Innodata's core domain, document intelligence:
   8.9%, GPT 9.5% and Gemma 9.5%, against 8.9% chance. The questions cannot be answered without the image.
 - **Raw perception isn't the same as model size.** The free 8B Qwen3-VL running on a laptop has the best perceptual
   thresholds of all six readers: it sees faint ticks at 0.028 contrast (Sonnet 0.039, GPT 0.050, 5/6 correct at 0.03
-  where GPT got 1/6), and reads 3.8 px text. Frontier models are far ahead on dense tables (no break at 128 rows vs 81 for
+  where GPT got 0/6), and reads 3.8 px text. Frontier models are far ahead on dense tables (no break at 128 rows vs 81 for
   Qwen and 31 for Gemma). Choosing a model for document work therefore depends on *which* dial your documents stress.
 - **Scan degradation, paired and limited to twins that plain OCR can still read.**
   - Nemotron: tables **95% → 69%** (84 pairs).

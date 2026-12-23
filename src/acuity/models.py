@@ -50,7 +50,7 @@ def ask_cli(provider: str, model: str, prompt: str, png: bytes | None) -> dict:
         p = subprocess.run(cmd, input=msg, capture_output=True, text=True, timeout=300)
         res = [d for d in (json.loads(l) for l in p.stdout.splitlines() if l.startswith("{")) if d.get("type") == "result"]
         if not res or res[-1].get("is_error"):
-            return {"raw": "", "error": (res[-1].get("result") if res else p.stderr)[:300]}
+            return {"raw": "", "error": str(res[-1].get("result") or res[-1].get("subtype") if res else p.stderr)[:300]}
         return {"raw": res[-1]["result"], "latency": round(time.time() - t0, 2), "usage": res[-1].get("usage")}
     with tempfile.TemporaryDirectory() as d:  # codex: an agent, so lock it down to pure vision
         cmd = ["codex", "exec", "--json", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "-m", model,
@@ -82,7 +82,10 @@ def ask_cli(provider: str, model: str, prompt: str, png: bytes | None) -> dict:
 def ask(spec: str, prompt: str, png: bytes | None, max_tokens: int = 2048) -> dict:
     provider, model = spec.split(":", 1)
     if provider in ("claude", "codex"):
-        return ask_cli(provider, model, prompt, png)
+        try:
+            return ask_cli(provider, model, prompt, png)
+        except subprocess.TimeoutExpired as e:  # one slow reply must not abort the whole run
+            return {"raw": "", "error": f"timed out after {e.timeout:.0f} s"}
     content = [{"type": "text", "text": prompt}]
     if png is not None:
         url = "data:image/png;base64," + base64.b64encode(png).decode()

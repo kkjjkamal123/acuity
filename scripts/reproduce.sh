@@ -4,11 +4,13 @@
 # re-graded from the committed raw model replies. Logs land in evidence/.
 set -eu
 mkdir -p evidence
-uv run pytest -q 2>&1 | tee evidence/pytest.log
+# Log first, then print: piping into tee would hide a failing exit code from `set -e`.
+logged() { log=$1; shift; "$@" > "$log" && s=0 || s=$?; cat "$log"; return $s; }
+logged evidence/pytest.log uv run pytest -q
 start=$(date +%s)
 uv run acuity generate --out /tmp/acuity_rebuild > evidence/generate.log
 echo "generation took $(( $(date +%s) - start )) s" | tee -a evidence/generate.log
-uv run python scripts/compare_rebuild.py out /tmp/acuity_rebuild | tee evidence/rebuild_check.log
-uv run acuity analyze | tee evidence/analyze.log
+logged evidence/rebuild_check.log uv run python scripts/compare_rebuild.py out /tmp/acuity_rebuild
+logged evidence/analyze.log uv run acuity analyze
 uv run acuity report
 echo "OK: open report/index.html"
